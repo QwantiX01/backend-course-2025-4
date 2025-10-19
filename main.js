@@ -4,7 +4,7 @@ const fs = require("fs");
 const fsa = require("fs").promises;
 const path = require("path");
 const http = require("http");
-
+const { XMLParser, XMLBuilder, XMLValidator } = require("fast-xml-parser");
 const commands = [
   {
     flags: "-i, --input <path>",
@@ -117,6 +117,39 @@ const requestHandler = async (req, res) => {
     res.statusCode = 400; // Bad Request
     res.end("Corrupted JSON file");
   }
+  const queryOpts = new Map();
+
+  req.url
+    .split("?")[1]
+    .split("&")
+    .map((pair) => {
+      const keyValue = pair.split("=");
+      queryOpts.set(keyValue[0], keyValue[1]);
+    });
+
+  const requestedData = fileContent
+    .filter(
+      (x) =>
+        !queryOpts.has("min_rainfall") ||
+        x.Rainfall > Number(queryOpts.get("min_rainfall"))
+    )
+    .map((x) => {
+      const obj = { pressure3pm: x.Pressure3pm };
+
+      if (
+        queryOpts.has("min_rainfall") &&
+        Boolean(queryOpts.get("min_rainfall"))
+      )
+        obj.humidity = x.Humidity3pm;
+
+      return obj;
+    });
+
+  const builder = new XMLBuilder();
+  let xmlDataStr = builder.build(requestedData);
+
+  res.statusCode = 200; // OK
+  res.end(xmlDataStr); // XML data
 };
 
 // Run
