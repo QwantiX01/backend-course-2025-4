@@ -1,0 +1,16 @@
+meta {
+  name: New HTTP Request
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://localhost:8080?humidity=true&min_rainfall=25
+  body: none
+  auth: none
+}
+
+params:query {
+  humidity: true
+  min_rainfall: 25
+}

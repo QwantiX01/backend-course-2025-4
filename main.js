@@ -119,13 +119,13 @@ const requestHandler = async (req, res) => {
   }
   const queryOpts = new Map();
 
-  req.url
-    .split("?")[1]
-    .split("&")
-    .map((pair) => {
+  let urlParts = req.url.split("?");
+  if (urlParts.length > 1) {
+    urlParts[1].split("&").map((pair) => {
       const keyValue = pair.split("=");
       queryOpts.set(keyValue[0], keyValue[1]);
     });
+  }
 
   const requestedData = fileContent
     .filter(
@@ -134,18 +134,20 @@ const requestHandler = async (req, res) => {
         x.Rainfall > Number(queryOpts.get("min_rainfall"))
     )
     .map((x) => {
-      const obj = { pressure3pm: x.Pressure3pm };
+      const obj = { pressure3pm: x.Pressure3pm, rainfall: x.Rainfall };
 
-      if (
-        queryOpts.has("min_rainfall") &&
-        Boolean(queryOpts.get("min_rainfall"))
-      )
+      if (queryOpts.has("humidity") && Boolean(queryOpts.get("humidity")))
         obj.humidity = x.Humidity3pm;
 
       return obj;
     });
 
-  const builder = new XMLBuilder();
+  const xmlOptions = {
+    arrayNodeName: "record",
+    format: true,
+  };
+
+  const builder = new XMLBuilder(xmlOptions);
   let xmlDataStr = builder.build(requestedData);
 
   res.statusCode = 200; // OK
