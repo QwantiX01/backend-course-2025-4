@@ -91,9 +91,7 @@ validInputPath = options.input;
 // Configuration
 const serverHost = options.defeults ? "0.0.0.0" : validHost;
 const serverPort = options.defeults ? 8080 : validPort;
-const server = http.createServer((req, res) => {
-  res.statusCode;
-});
+const server = http.createServer(requestHandler);
 
 // Runtime
 const readAndValidateFileAsync = async (path) => {
