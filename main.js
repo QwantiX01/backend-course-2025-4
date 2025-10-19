@@ -97,12 +97,10 @@ const server = http.createServer(requestHandler);
 const readAndValidateFileAsync = async (path) => {
   // file content validation
   try {
-    const rawFileData = await fs.readFile(validInputPath);
+    const rawFileData = await fs.readFile(path);
     validInputData = JSON.parse(rawFileData);
   } catch (SyntaxError) {
-    console.error(
-      `Input file with path: [${validInputPath}] contains invalid JSON.`
-    );
+    console.error(`Input file with path: [${path}] contains invalid JSON.`);
     return null;
   }
 };
