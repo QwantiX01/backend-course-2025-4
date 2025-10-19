@@ -1,6 +1,8 @@
 const { isValidPort, isValidIpAddress } = require("./validationUtilities");
 const { program } = require("commander");
 const fs = require("fs");
+const fsa = require("fs").promises;
+const path = require("path");
 const http = require("http");
 
 const commands = [
@@ -82,25 +84,29 @@ if (!isValidPort(options.port)) {
 validPort = Number(options.port);
 
 // file existance validation
-if (fs.existsSync(options.input)) {
+if (!fs.existsSync(path.resolve(options.input))) {
   console.error(`Input file with path: [${options.input}] does not exist.`);
   return;
 }
-validInputPath = options.input;
+validInputPath = path.resolve(options.input);
 
 // Configuration
 const serverHost = options.defeults ? "0.0.0.0" : validHost;
 const serverPort = options.defeults ? 8080 : validPort;
-const server = http.createServer(requestHandler);
 
 // Runtime
 const readAndValidateFileAsync = async (path) => {
-  // file content validation
   try {
-    const rawFileData = await fs.readFile(path);
-    validInputData = JSON.parse(rawFileData);
-  } catch (SyntaxError) {
-    console.error(`Input file with path: [${path}] contains invalid JSON.`);
+    let fileContent;
+    fileContent = await fsa.readFile(path, {
+      encoding: "utf-8",
+    });
+
+    const buffer = Buffer.from(fileContent);
+    const decoder = new TextDecoder("UTF-8");
+    const data = decoder.decode(buffer);
+    return JSON.parse(data);
+  } catch (error) {
     return null;
   }
 };
@@ -108,10 +114,11 @@ const readAndValidateFileAsync = async (path) => {
 const requestHandler = async (req, res) => {
   const fileContent = await readAndValidateFileAsync(validInputPath);
   if (!fileContent) {
-    res.statusCode = 304; //
+    res.statusCode = 400; // Bad Request
     res.end("Corrupted JSON file");
   }
 };
 
 // Run
+const server = http.createServer(requestHandler);
 server.listen(serverPort, serverHost);
