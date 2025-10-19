@@ -62,7 +62,7 @@ program.configureOutput({
 
 const options = program.parse().opts();
 
-let validHost, validPort, validInputPath, validInputData;
+let validHost, validPort, validInputPath;
 
 // Validation
 // host address validation
@@ -88,25 +88,34 @@ if (fs.existsSync(options.input)) {
 }
 validInputPath = options.input;
 
-// file content validation
-try {
-  const rawFileData = fs.readFileSync(validInputPath);
-  validInputData = JSON.parse(rawFileData);
-} catch (SyntaxError) {
-  console.error(
-    `Input file with path: [${validInputPath}] contains invalid JSON.`
-  );
-  return;
-}
-
 // Configuration
 const serverHost = options.defeults ? "0.0.0.0" : validHost;
 const serverPort = options.defeults ? 8080 : validPort;
+const server = http.createServer((req, res) => {
+  res.statusCode;
+});
 
-const server = http.createServer(requestHandler);
 // Runtime
+const readAndValidateFileAsync = async (path) => {
+  // file content validation
+  try {
+    const rawFileData = await fs.readFile(validInputPath);
+    validInputData = JSON.parse(rawFileData);
+  } catch (SyntaxError) {
+    console.error(
+      `Input file with path: [${validInputPath}] contains invalid JSON.`
+    );
+    return null;
+  }
+};
 
-const requestHandler = (req, res) => {};
+const requestHandler = async (req, res) => {
+  const fileContent = await readAndValidateFileAsync(validInputPath);
+  if (!fileContent) {
+    res.statusCode = 304; //
+    res.end("Corrupted JSON file");
+  }
+};
 
 // Run
 server.listen(serverPort, serverHost);
